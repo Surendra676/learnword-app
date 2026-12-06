@@ -39,16 +39,20 @@ Open github.com/Surendra676/learnword-words → **Settings** → **Secrets and v
 4. Open LearnWord from the home screen and connect once more (the home-screen app keeps its own storage).
 
 ## 7. Siri: "Hey Siri, log a word"
-In the **Shortcuts** app, tap **+** and add these actions in order:
-1. **Dictate Text**: Language **English (US)**, Stop Listening **After Pause**.
-2. **Get Contents of URL**:
-   - URL: `https://api.github.com/repos/Surendra676/learnword-words/dispatches`
-   - Method: **POST**
-   - Headers: `Authorization` = `Bearer YOUR_TOKEN_FROM_STEP_2` and `Accept` = `application/vnd.github+json`
-   - Request Body: **JSON**, with `event_type` (Text) = `add-word`, and `client_payload` (Dictionary) containing `text` (Text) = the **Dictated Text** variable
-3. **Show Notification**: `Saved ✓`
+**How it works:** Siri listens to your word, then opens the LearnWord website with the word inside the address, for example `…/learnword-app/?add=bite%20the%20bullet`. The app reads the word from the address, saves it the same way the Save button does, and shows a green **✅ Saved** message. The shortcut holds no token or passwords: the app uses the token it already stores.
 
-Rename the shortcut to **Log a word**. Now "Hey Siri, log a word" works, even from the lock screen.
+**First, make sure the app is connected in Safari** (step 6, part 2). Shortcuts opens links in Safari.
+
+In the **Shortcuts** app, tap **+**, then add these 3 actions in order (search for each name):
+1. **Dictate Text**: tap "Show More" and set Language to **English (US)**, Stop Listening to **After Pause**.
+2. **URL Encode**: it should say "URL Encode **Dictated Text**". This turns spaces and symbols into a safe web format (`bite the bullet` becomes `bite%20the%20bullet`).
+3. **Open URLs**: in its box, type `https://surendra676.github.io/learnword-app/?add=` and then, with no space, tap the **URL Encoded Text** variable that appears above the keyboard.
+
+Tap the name at the top, rename it **Log a word**, and tap **Done**.
+
+Now say **"Hey Siri, log a word,"** say your word, and Safari opens with the green ✅ Saved message.
+
+Optional: to set the type too, use `?type=idiom&add=` in step 3 (or slang, phrase or word). Without it, the type is Auto.
 
 ## 8. Test it
 1. Save a word in the app. After about a minute, its card should show syllables, a meaning and examples.

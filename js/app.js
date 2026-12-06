@@ -136,17 +136,8 @@ function renderHome() {
     btn.disabled = true;
     btn.textContent = "Saving…";
     try {
-      const word = {
-        id: "w" + Date.now() + Math.floor(Math.random() * 900 + 100),
-        text,
-        type: pickedType,
-        added: new Date().toISOString().replace(/\.\d+Z$/, "Z"),
-        status: "pending",
-      };
-      const { data } = await updateJson("words.json", EMPTY, (d) => d.words.push(word), `Add "${text}"`);
-      cache(data);
-      toast("Saved! Details arrive in about a minute.");
-      watchPending();
+      const added = await saveWord(text, pickedType);
+      toast(added ? "Saved! Details arrive in about a minute." : "Already saved!");
       renderHome();
     } catch (err) {
       toast(err.message);
@@ -154,6 +145,68 @@ function renderHome() {
       btn.textContent = "Save";
     }
   };
+}
+
+
+// Save one new word to words.json. Used by the Save button AND by Siri's link.
+// Returns false if the word was already saved (checked against the newest file on GitHub).
+async function saveWord(text, type = "auto") {
+  const word = {
+    id: "w" + Date.now() + Math.floor(Math.random() * 900 + 100),
+    text,
+    type: TYPES.includes(type) ? type : "auto",
+    added: new Date().toISOString().replace(/\.\d+Z$/, "Z"),
+    status: "pending",
+  };
+  const { data, result } = await updateJson("words.json", EMPTY, (d) => {
+    if (d.words.some((w) => w.text.toLowerCase() === text.toLowerCase())) return false;
+    d.words.push(word);
+    return true;
+  }, `Add "${text}"`);
+  cache(data);
+  if (result) watchPending();
+  return result;
+}
+
+// ---------- Siri link: .../learnword-app/?add=bite%20the%20bullet ----------
+// The Siri Shortcut opens this address. We read the word from the address,
+// save it like the Save button would, and show a big "Saved" message.
+function takeWordFromLink() {
+  const params = new URLSearchParams(location.search);
+  const text = (params.get("add") || "").trim();
+  if (!text) return null;
+  // Remove ?add=... from the address so a page refresh can't save it twice.
+  history.replaceState(null, "", location.pathname + location.hash);
+  return { text, type: (params.get("type") || "auto").toLowerCase() };
+}
+
+function banner(html, kind) {
+  const b = document.getElementById("banner");
+  b.className = "show " + kind;
+  b.innerHTML = html;
+  clearTimeout(banner.t);
+  banner.t = setTimeout(() => (b.className = ""), 6000);
+}
+
+async function handleSiriLink() {
+  const fromLink = takeWordFromLink() || JSON.parse(localStorage.getItem("lw_waiting") || "null");
+  if (!fromLink) return;
+  if (!isConfigured()) {
+    // Not connected yet: remember the word and save it right after Setup.
+    localStorage.setItem("lw_waiting", JSON.stringify(fromLink));
+    return;
+  }
+  localStorage.removeItem("lw_waiting");
+  banner(`Saving “${esc(fromLink.text)}”…`, "busy");
+  try {
+    const added = await saveWord(fromLink.text, fromLink.type);
+    banner(added ? `✅ Saved “${esc(fromLink.text)}”<small>Details arrive in about a minute.</small>`
+                 : `👍 “${esc(fromLink.text)}” was already saved`, "ok");
+    if (!location.hash.startsWith("#/word/")) location.hash = "#/";
+    route();
+  } catch (err) {
+    banner(`❌ Couldn't save “${esc(fromLink.text)}”<small>${esc(err.message)}</small>`, "bad");
+  }
 }
 
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -357,6 +410,7 @@ function renderSetup() {
       await refresh();
       toast("Connected!");
       location.hash = "#/";
+      handleSiriLink();
     } catch (err) {
       toast(err.message);
     }
@@ -365,6 +419,7 @@ function renderSetup() {
 
 // ---------- start ----------
 route();
+handleSiriLink();
 if (isConfigured()) {
   refresh()
     .then(() => { if (!["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName)) route(); })

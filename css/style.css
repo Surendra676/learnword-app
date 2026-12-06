@@ -93,3 +93,13 @@ button { font: inherit; cursor: pointer; }
   background: #222; color: #fff; padding: 10px 16px; border-radius: 10px; opacity: 0; transition: .25s; max-width: 90%;
 }
 #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+/* Big message shown after Siri saves a word */
+#banner {
+  position: fixed; left: 12px; right: 12px; top: calc(env(safe-area-inset-top) + 64px); z-index: 5;
+  padding: 16px; border-radius: 14px; font-size: 18px; font-weight: 700; text-align: center;
+  box-shadow: 0 6px 20px rgba(0,0,0,.18); transform: translateY(-160%); transition: .3s; color: #fff; background: var(--blue);
+}
+#banner.show { transform: translateY(0); }
+#banner.ok { background: var(--green); }
+#banner.bad { background: var(--red); }
+#banner small { display: block; font-weight: 400; font-size: 14px; margin-top: 4px; opacity: .9; }

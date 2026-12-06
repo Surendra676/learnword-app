@@ -74,11 +74,13 @@ async function writeJson(path, data, sha, message) {
 }
 
 // Change a file safely: read the newest version, apply `change`, save.
+// If `change` returns false, nothing is saved.
 // If the GitHub robot saved at the same moment, try again with its version.
 export async function updateJson(path, fallback, change, message) {
   for (let attempt = 0; attempt < 4; attempt++) {
     const { data, sha } = await readJson(path, fallback);
     const result = change(data);
+    if (result === false) return { data, result }; // nothing to change, skip saving
     if (await writeJson(path, data, sha, message)) return { data, result };
   }
   throw new Error("Could not save: the file kept changing. Try again.");

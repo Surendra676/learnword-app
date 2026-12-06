@@ -14,9 +14,10 @@ LearnWord is a small web app on your iPhone that saves English words into a **pr
  │ LearnWord app │──────────▶│ learnword-words (PRIVATE)    │
  │ (web app on   │◀──────────│  words.json  settings.json   │
  │  home screen) │   read    │  schedule.json               │
- └───────────────┘           │                              │   "write a card"
- ┌───────────────┐  dispatch │  Robot 1: fill-cards ────────┼──────────────▶ Google Gemini
- │ Siri Shortcut │──────────▶│  (runs when a word is saved) │◀──────────────  (free tier)
+ └───────▲───────┘           │                              │   "write a card"
+         │ opens ?add=word   │  Robot 1: fill-cards ────────┼──────────────▶ Google Gemini
+ ┌───────┴───────┐           │  (runs when a word is saved) │◀──────────────  (free tier)
+ │ Siri Shortcut │           │                              │
  └───────────────┘           │                              │
  ┌───────────────┐           │  Robot 2: daily-plan ────────┼──────────────▶ ntfy.sh
  │  ntfy app     │◀──────────┼──(runs every morning)        │  "send this at 8:14 AM"
@@ -35,7 +36,7 @@ The app on your phone talks to the private repo using a **token**, which works l
 
 ## A word's journey, step by step
 
-1. **You save "bite the bullet"** in the app (or say "Hey Siri, log a word").
+1. **You save "bite the bullet"** in the app, or say "Hey Siri, log a word". The Siri Shortcut just opens the app at `…/learnword-app/?add=bite%20the%20bullet`, and the app saves it the same way the Save button does.
 2. **The app adds it to `words.json`** in the private repo with `status: "pending"`. (`js/github.js` does this.)
 3. **GitHub notices that `words.json` changed** and starts Robot 1 (`.github/workflows/fill-cards.yml`).
 4. **Robot 1 runs `scripts/fill_cards.py`.** It sends the word to Gemini (`scripts/gemini.py`) and gets back syllables, a meaning and 3 mini conversations as JSON. It saves them and sets `status: "ready"`.
@@ -52,7 +53,7 @@ The app on your phone talks to the private repo using a **token**, which works l
 | --- | --- |
 | `index.html` | The page skeleton: the top bar, an empty area where screens appear, and the lines that let the iPhone treat it like an app. |
 | `css/style.css` | All the colors, sizes and spacing. Supports dark mode. |
-| `js/app.js` | The screens and what each button does: Home (save + list), Word card, Settings, Setup. It also holds the "Knew it / Still learning" logic. |
+| `js/app.js` | The screens and what each button does: Home (save + list), Word card, Settings, Setup. It also holds the "Knew it / Still learning" logic, and `handleSiriLink()`, which saves a word that arrives in the address (`?add=…`) from the Siri Shortcut. |
 | `js/github.js` | The only code that talks to GitHub. It reads and saves JSON files in your private repo. If two saves happen at the same moment, it re-reads and tries again, so nothing gets overwritten. |
 | `js/speech.js` | Plays words out loud with the iPhone's built-in American voice, at normal speed (🔊) and slow speed (🐢). |
 | `manifest.webmanifest`, `icons/` | The app's name and icon for the home screen. |
@@ -67,12 +68,12 @@ The app on your phone talks to the private repo using a **token**, which works l
 | `schedule.json` | Today's planned reminders, shown as "Today's lineup" in Settings. |
 | `scripts/common.py` | Shared helpers: file paths, the time zone, default settings, and the review ladder. |
 | `scripts/gemini.py` | Asks Gemini for a word card and forces the answer into a fixed JSON shape. If a model name stops working, it tries the next one. |
-| `scripts/fill_cards.py` | Robot 1's brain: adds a word from Siri, fills every pending word, and books the same-day boost. |
+| `scripts/fill_cards.py` | Robot 1's brain: fills every pending word and books the same-day boost. (It can also add a word sent directly to GitHub, a backup way in that the Siri Shortcut doesn't use.) |
 | `scripts/smart_mix.py` | **The algorithm.** Picks which words and which times. Pure logic, so it's easy to test. |
 | `scripts/plan_day.py` | Robot 2's brain: runs the Smart mix for today and books the reminders with ntfy. |
 | `scripts/notify.py` | Sends one notification to ntfy, either now or at a scheduled time. |
 | `scripts/commit_and_push.sh` | Saves the robots' changes back to the repo. If you saved from the app at the same moment, your change wins. |
-| `.github/workflows/fill-cards.yml` | Says **when** Robot 1 runs: when `words.json` changes, when Siri sends a word, or when you tap "Run workflow". |
+| `.github/workflows/fill-cards.yml` | Says **when** Robot 1 runs: when `words.json` changes (from the app or the Siri link), or when you tap "Run workflow". |
 | `.github/workflows/daily-plan.yml` | Says **when** Robot 2 runs: every day at 10:00 UTC (4 AM Central in winter, 5 AM in summer). |
 | `tests/test_smart_mix.py` | 8 automatic checks that the Smart mix behaves correctly. |
 
