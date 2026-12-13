@@ -388,12 +388,19 @@ async function renderSettings() {
 }
 
 // ---------- Setup ----------
+// If Siri sent a word before this browser was connected, say so clearly.
+function waitingNote() {
+  const w = JSON.parse(localStorage.getItem("lw_waiting") || "null");
+  return w ? `<p class="error">Siri sent “${esc(w.text)}”, but this browser isn't connected yet. Paste your token below and it will be saved right away.</p>` : "";
+}
+
 function renderSetup() {
   const c = getConfig();
   $view.innerHTML = `
     <div class="card">
       <h2>Connect your words</h2>
       <p class="muted">One-time setup. Your token is stored only on this phone. See SETUP.md, step 2.</p>
+      ${waitingNote()}
       <form id="setup">
         <label>GitHub username<input name="owner" value="${esc(c.owner)}" autocapitalize="none"/></label>
         <label>Private words repo<input name="repo" value="${esc(c.repo)}" autocapitalize="none"/></label>
@@ -418,8 +425,8 @@ function renderSetup() {
 }
 
 // ---------- start ----------
+handleSiriLink(); // first, so a word from Siri is remembered before any screen shows
 route();
-handleSiriLink();
 if (isConfigured()) {
   refresh()
     .then(() => { if (!["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName)) route(); })
