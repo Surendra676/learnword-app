@@ -331,7 +331,8 @@ async function renderSettings() {
   const hourSelect = (name, val, min, max) =>
     `<select name="${name}">${Array.from({ length: max - min + 1 }, (_, i) => min + i).map((h) => `<option value="${h}" ${h === val ? "selected" : ""}>${hour(h)}</option>`).join("")}</select>`;
 
-  const lineup = schedule && schedule.date === todayISO() ? schedule.items || [] : [];
+  // schedule.json keeps a few days: { days: { "2026-12-16": [...] } } (older files: { date, items })
+  const lineup = (schedule && schedule.days && schedule.days[todayISO()]) || (schedule && schedule.date === todayISO() ? schedule.items || [] : []);
 
   $view.innerHTML = `
     <form id="settings">
@@ -359,7 +360,7 @@ async function renderSettings() {
 
     <div class="card">
       <h2>Today's lineup</h2>
-      ${lineup.length ? `<ul class="lineup">${lineup.map((i) => `<li><span>${new Date(i.time).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}</span> <a href="#/word/${encodeURIComponent(i.wordId)}">${esc(i.text)}</a></li>`).join("")}</ul>` : `<p class="muted">Nothing planned yet today. The plan is made around 5 AM.</p>`}
+      ${lineup.length ? `<ul class="lineup">${lineup.map((i) => `<li><span>${new Date(i.time).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}</span> <a href="#/word/${encodeURIComponent(i.wordId)}">${esc(i.text)}</a></li>`).join("")}</ul>` : `<p class="muted">Nothing planned yet today. Plans are booked a day ahead, several checks a day.</p>`}
     </div>
 
     <a class="link" href="#/setup">Connection settings</a>`;
